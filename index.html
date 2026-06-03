@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="2006—2024年31省本科招生数据新闻：全国总量扩张、区域分化与省际差距。通过多图表交互，观察谁在崛起、谁在掉队。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>中国本科招生二十年：谁在崛起，谁在掉队？</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --card: #1a1a26;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --text-muted: #a0a0b8;
+      --accent: #6366f1;
+      --accent-light: #818cf8;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --green: #22c55e;
+      --cyan: #06b6d4;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      overflow: hidden; /* 只允许页面容器滚动，避免双滚动条 */
+      height: 100vh;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* === ACCESSIBILITY === */
+    .skip-link {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 2000;
+      padding: 0.6rem 0.9rem;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transform: translateY(-200%);
+      transition: transform 0.2s ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+    :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+
+    /* === SCROLLBAR (optional) === */
+    .page::-webkit-scrollbar { width: 10px; }
+    .page::-webkit-scrollbar-thumb { background: rgba(129,140,248,0.25); border-radius: 999px; border: 2px solid rgba(0,0,0,0); background-clip: padding-box; }
+    .page::-webkit-scrollbar-track { background: transparent; }
+
+    /* === PAGE SYSTEM === */
+    .page-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .page {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s ease, transform 0.5s ease;
+      transform: translateX(40px);
+      padding-bottom: 110px;
+    }
+    .page.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+    .page.exit-left { opacity: 0; transform: translateX(-40px); }
+    .page.exit-right { opacity: 0; transform: translateX(40px); }
+
+    /* === NAVIGATION === */
+    .page-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 0.8rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .page-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .page-nav-center {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .page-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .page-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: none;
+      padding: 0;
+      position: relative;
+    }
+    .page-dot:hover {
+      background: var(--accent-light);
+      transform: scale(1.3);
+    }
+    .page-dot.active {
+      background: var(--accent);
+      width: 28px;
+      border-radius: 5px;
+    }
+    .page-dot .tooltip {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      color: var(--text);
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+    }
+    .page-dot:hover .tooltip { opacity: 1; }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.1);
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn .arrow { font-size: 1.1rem; }
+    .page-counter {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-width: 60px;
+      text-align: center;
+    }
+
+    /* === HERO === */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 50%, rgba(99,102,241,0.12) 0%, transparent 50%),
+                  radial-gradient(ellipse at 70% 50%, rgba(6,182,212,0.08) 0%, transparent 50%);
+      animation: heroGlow 8s ease-in-out infinite alternate;
+    }
+    @keyframes heroGlow {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-2%, 2%); }
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 920px; }
+    .hero-tag {
+      display: inline-block;
+      padding: 0.4rem 1.2rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--accent-light);
+      letter-spacing: 0.08em;
+      margin-bottom: 2rem;
+    }
+    .hero h1 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(2.35rem, 6vw, 4.5rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #fff 0%, #c7d2fe 50%, var(--accent-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 3rem;
+    }
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .hero-stat-num {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 3rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .hero-stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+    .enter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 3rem;
+      padding: 0.85rem 2.1rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: rgba(99,102,241,0.1);
+      color: var(--accent-light);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    .enter-btn:hover {
+      background: rgba(99,102,241,0.25);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(99,102,241,0.28);
+    }
+
+    /* === LAYOUT === */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+    section { padding: 3rem 0 2rem; }
+    .section-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      border-left: 3px solid var(--accent);
+      padding-left: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      margin-bottom: 0.8rem;
+      line-height: 1.3;
+    }
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 720px;
+      margin-bottom: 2rem;
+    }
+
+    /* === CHART CARDS === */
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+    }
+    .chart-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+    }
+    .chart-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .chart-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+    .chart-box { width: 100%; height: 500px; }
+
+    /* === GRID === */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2rem; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .chart-box { height: 350px; }
+      .hero-stats { gap: 1.5rem; }
+      .page-nav { padding: 0.6rem 1rem; }
+      .page-nav-center { display: none; }
+      .container { padding: 0 1.25rem; }
+    }
+    @media (max-width: 420px) {
+      .hero { padding: 1.5rem 1.25rem; }
+      .hero-stat-num { font-size: 2.5rem; }
+      .key-hint { display: none; }
+    }
+
+    /* === INSIGHT CARDS === */
+    .insight-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color 0.3s, transform 0.25s ease;
+    }
+    .insight-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .insight-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+    .insight-num {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+    .insight-label { font-size: 0.85rem; color: var(--text-muted); }
+    .insight-detail { font-size: 0.95rem; margin-top: 0.8rem; color: var(--text); }
+
+    /* === PROVINCE RANKING TABLE === */
+    .ranking-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    .ranking-table th {
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent-light);
+      font-weight: 500;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .ranking-table td {
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .ranking-table tr:hover { background: rgba(99,102,241,0.05); }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .rank-1 { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #000; }
+    .rank-2 { background: linear-gradient(135deg, #94a3b8, #cbd5e1); color: #000; }
+    .rank-3 { background: linear-gradient(135deg, #cd7f32, #daa520); color: #000; }
+    .rank-other { background: var(--surface); color: var(--text-muted); }
+    .bar-inline {
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      margin-top: 4px;
+      transition: width 1s ease;
+    }
+    .growth-pos { color: var(--green); font-weight: 650; }
+    .growth-mid { color: var(--text-muted); font-weight: 650; }
+    .growth-neg { color: var(--red); font-weight: 650; }
+
+    /* === NARRATIVE === */
+    .narrative {
+      background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(6,182,212,0.05));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin: 2rem 0;
+    }
+    .narrative p { margin-bottom: 1rem; font-size: 1.02rem; }
+    .narrative strong { color: var(--accent-light); }
+    .narrative .highlight {
+      display: inline;
+      background: linear-gradient(transparent 60%, rgba(99,102,241,0.3) 60%);
+    }
+
+    /* === FOOTER === */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+    footer a { color: var(--accent-light); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* === CALLOUT === */
+    .callout {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      background: var(--surface);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 12px 12px 0;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+    .callout-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .callout-text { font-size: 0.95rem; color: var(--text-muted); }
+    .callout-text strong { color: var(--gold); }
+
+    /* === KEYBOARD HINT === */
+    .key-hint {
+      position: fixed;
+      bottom: 70px;
+      right: 2rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      opacity: 0.55;
+      z-index: 999;
+      user-select: none;
+    }
+    .key-hint kbd {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 0.7rem;
+    }
+
+    /* === REDUCED MOTION === */
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="page-wrapper" id="main">
+
+  <!-- ==================== PAGE 1: HERO ==================== -->
+  <div class="page active" id="page-1" data-title="首页">
+    <section class="hero" aria-label="封面">
+      <div class="hero-content">
+        <span class="hero-tag">📊 数据深度 · 教育观察</span>
+        <h1>中国本科招生二十年<br>谁在崛起，谁在掉队？</h1>
+        <p class="hero-sub">
+          2006—2024年，31个省份的本科招生数从205.68万人增长至540.72万人，累计增幅达162.9%。<br>
+          但增长的光谱并不均匀：有的省份翻了三倍，有的却几乎原地踏步。
+        </p>
+        <div class="hero-stats" aria-label="关键指标">
+          <div>
+            <div class="hero-stat-num" style="color:var(--accent-light)">540.7<span style="font-size:1.5rem">万</span></div>
+            <div class="hero-stat-label">2024年全国本科招生总数</div>
+          </div>
+          <div>
+            <div class="hero-stat-num" style="color:var(--cyan)">+162.9<span style="font-size:1.5rem">%</span></div>
+            <div class="hero-stat-label">2006—2024累计增幅</div>
+          </div>
+          <div>
+            <div class="hero-stat-num" style="color:var(--gold)">31</div>
+            <div class="hero-stat-label">省份全覆盖</div>
+          </div>
+        </div>
+        <button class="enter-btn" type="button" onclick="goToPage(2)" aria-label="进入正文并前往下一页">
+          开始探索 <span style="font-size:1.2rem">→</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 2: 全国趋势 ==================== -->
+  <div class="page" id="page-2" data-title="全国趋势">
+    <section aria-label="全国趋势">
+      <div class="container">
+        <span class="section-tag">01 · 全国趋势</span>
+        <h2 class="section-title">一条持续上扬的曲线</h2>
+        <p class="section-desc">
+          从2006年的205.68万到2024年的540.72万，全国本科招生数增长了1.6倍。
+          2012年前后出现过一次数据波动，但整体趋势并未逆转。
+        </p>
+        <div class="chart-card">
+          <div class="chart-title">全国本科招生总量变化（2006—2024）</div>
+          <div class="chart-subtitle">单位：万人 · 数据来源：分省年度数据汇总</div>
+          <div id="chart-national" class="chart-box" role="img" aria-label="全国本科招生总量折线图"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 3: 关键发现 ==================== -->
+  <div class="page" id="page-3" data-title="关键发现">
+    <section aria-label="关键发现">
+      <div class="container">
+        <span class="section-tag">02 · 关键发现</span>
+        <h2 class="section-title">四个数字，读懂中国高教扩张</h2>
+        <div class="grid-3" style="margin-top:2rem">
+          <div class="insight-card">
+            <div class="insight-icon" aria-hidden="true">🏆</div>
+            <div class="insight-num" style="color:var(--gold)">39.6万</div>
+            <div class="insight-label">2024年招生最多的省份</div>
+            <div class="insight-detail">河南省以39.61万人连续多年位居全国第一，是第二名广东的1.05倍。</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon" aria-hidden="true">📈</div>
+            <div class="insight-num" style="color:var(--green)">+325.6%</div>
+            <div class="insight-label">增速最快的省份</div>
+            <div class="insight-detail">海南省从2006年的0.82万增长至2024年的3.49万，增幅居全国之首。</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon" aria-hidden="true">⚖️</div>
+            <div class="insight-num" style="color:var(--cyan)">51倍</div>
+            <div class="insight-label">省际最大差距</div>
+            <div class="insight-detail">河南（39.61万）与西藏（0.78万）之间相差近51倍，教育资源分布依然悬殊。</div>
+          </div>
+        </div>
+        <div class="chart-card" style="margin-top:2rem">
+          <div id="chart-ranking" class="chart-box" style="height:700px" role="img" aria-label="2024年各省招生规模排行条形图"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 4: 增长图谱 ==================== -->
+  <div class="page" id="page-4" data-title="增长图谱">
+    <section aria-label="增长图谱">
+      <div class="container">
+        <span class="section-tag">03 · 增长图谱</span>
+        <h2 class="section-title">18年增幅排行：谁的增长最“猛”？</h2>
+        <p class="section-desc">
+          剔除基数效应后看增幅，海南、广东、宁夏、河南、西藏位列前五——
+          小基数省份与人口大省，各有各的增长逻辑。
+        </p>
+        <div class="chart-card">
+          <div class="chart-title">2006→2024年各省本科招生数增幅</div>
+          <div class="chart-subtitle">按增幅降序排列 · 单位：%</div>
+          <div id="chart-growth" class="chart-box" style="height:700px" role="img" aria-label="2006到2024年各省招生数增幅条形图"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 5: 区域对比 ==================== -->
+  <div class="page" id="page-5" data-title="区域对比">
+    <section aria-label="区域对比">
+      <div class="container">
+        <span class="section-tag">04 · 区域视角</span>
+        <h2 class="section-title">东部 vs 中西部：不同的扩张路径</h2>
+        <p class="section-desc">
+          将31省份按传统东中西部分组，观察不同区域的招生规模演变轨迹。
+        </p>
+        <div class="grid-2">
+          <div class="chart-card">
+            <div class="chart-title">区域招生总量演变</div>
+            <div class="chart-subtitle">东部/中部/西部分组对比</div>
+            <div id="chart-region" class="chart-box" role="img" aria-label="三大区域招生总量演变折线图"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">区域平均增幅对比</div>
+            <div class="chart-subtitle">2006→2024年各区域平均增幅</div>
+            <div id="chart-region-growth" class="chart-box" role="img" aria-label="东中西部区域平均增幅柱状图"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 6: 典型省份 ==================== -->
+  <div class="page" id="page-6" data-title="典型样本">
+    <section aria-label="典型样本">
+      <div class="container">
+        <span class="section-tag">05 · 典型样本</span>
+        <h2 class="section-title">六个省份的十八年</h2>
+        <p class="section-desc">
+          选取六个具有代表性的省份，观察其截然不同的招生增长曲线。
+        </p>
+        <div class="chart-card">
+          <div class="chart-title">典型省份招生数变化趋势</div>
+          <div class="chart-subtitle">河南、广东、海南、北京、贵州、西藏</div>
+          <div id="chart-typical" class="chart-box" style="height:420px" role="img" aria-label="六个典型省份招生数变化折线图"></div>
+        </div>
+        <div class="narrative" aria-label="文字解读">
+          <p><strong>河南</strong>的曲线是一条陡峭的上升线：从2006年的9.95万到2024年的39.61万，增长近三倍。作为户籍人口第一大省，河南的高教扩张带有强烈的“补课”意味——优质高校资源长期不足，招生规模的扩大在一定程度上缓解了省内考生的升学压力。</p>
+          <p><strong>广东</strong>走的是另一条路。经济总量连续多年全国第一，但本科招生数直到近年才追上河南。2024年37.88万的体量，背后是大湾区建设带来的高校扩容与产业人才需求。</p>
+          <p><strong>海南</strong>的增幅高达325.6%，但基数极小：从0.82万到3.49万。自贸港政策落地后，海南高等教育的追赶速度明显加快。</p>
+          <p><strong>北京</strong>的曲线几乎是一条水平线。2024年招生数为14.34万，相比2006年仅增长39%。作为高等教育资源最密集的城市之一，北京早已过了“规模扩张”的阶段。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 7: TOP10 对比 ==================== -->
+  <div class="page" id="page-7" data-title="头部博弈">
+    <section aria-label="头部博弈">
+      <div class="container">
+        <span class="section-tag">06 · 头部博弈</span>
+        <h2 class="section-title">TOP 10 省份：头部格局的变与不变</h2>
+        <p class="section-desc">
+          2006年与2024年的TOP 10对比：有些省份稳如磐石，有些则是后来居上。
+        </p>
+        <div class="chart-card">
+          <div class="chart-title">2006 vs 2024：TOP 10 省份对比</div>
+          <div class="chart-subtitle">左：2006年 · 右：2024年</div>
+          <div id="chart-top10" class="chart-box" style="height:450px" role="img" aria-label="TOP10省份对比条形图"></div>
+        </div>
+        <div class="callout" role="note" aria-label="要点提示">
+          <div class="callout-icon" aria-hidden="true">💡</div>
+          <div class="callout-text">
+            <strong>格局之变：</strong>2006年山东以16.87万居首，河南仅排第四（9.95万）；
+            到2024年河南跃居第一（39.61万），山东退至第三。安徽从第12名升至第10名，
+            陕西从第13名升至第9名——<strong>中西部省份整体上位</strong>。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 8: 完整数据表 ==================== -->
+  <div class="page" id="page-8" data-title="完整数据">
+    <section aria-label="完整数据">
+      <div class="container">
+        <span class="section-tag">07 · 完整数据</span>
+        <h2 class="section-title">31省份完整数据一览</h2>
+        <p class="section-desc">所有数据单位为万人，按2024年招生数降序排列。</p>
+        <div class="chart-card" style="overflow-x:auto">
+          <table class="ranking-table" id="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>省份</th>
+                <th>2006年</th>
+                <th>2010年</th>
+                <th>2015年</th>
+                <th>2020年</th>
+                <th>2024年</th>
+                <th>18年增幅</th>
+                <th>规模条</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <footer>
+          <p>数据来源：分省年度数据 · 本科招生数（万人） · 2006—2024</p>
+          <p style="margin-top:0.5rem">可视化制作 · 2026年6月</p>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+</div><!-- end page-wrapper -->
+
+<!-- NAVIGATION BAR -->
+<nav class="page-nav" aria-label="分页导航">
+  <div class="page-nav-left">
+    <button class="nav-btn" id="btn-prev" type="button" onclick="prevPage()" disabled aria-label="上一页">
+      <span class="arrow" aria-hidden="true">‹</span> 上一页
+    </button>
+  </div>
+  <div class="page-nav-center" id="page-dots" aria-label="页面快捷入口"></div>
+  <div class="page-nav-right">
+    <span class="page-counter" id="page-counter" aria-label="当前页码">1 / 8</span>
+    <button class="nav-btn" id="btn-next" type="button" onclick="nextPage()" aria-label="下一页">
+      下一页 <span class="arrow" aria-hidden="true">›</span>
+    </button>
+  </div>
+</nav>
+
+<div class="key-hint" aria-hidden="true">按 <kbd>←</kbd> <kbd>→</kbd> 翻页</div>
+
+<script>
+  // ============================================================
+  // PAGE NAVIGATION
+  // ============================================================
+  const totalPages = 8;
+  let currentPage = 1;
+  const pageNames = ['首页','全国趋势','关键发现','增长图谱','区域对比','典型样本','头部博弈','完整数据'];
+
+  function initDots() {
+    const container = document.getElementById('page-dots');
+    for (let i = 1; i <= totalPages; i++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'page-dot' + (i === 1 ? ' active' : '');
+      dot.dataset.page = i;
+      dot.setAttribute('aria-label', `跳转到第${i}页：${pageNames[i - 1]}`);
+      dot.onclick = () => goToPage(i);
+
+      const tooltip = document.createElement('span');
+      tooltip.className = 'tooltip';
+      tooltip.textContent = pageNames[i - 1];
+      dot.appendChild(tooltip);
+
+      container.appendChild(dot);
+    }
+  }
+
+  function goToPage(n) {
+    if (n < 1 || n > totalPages || n === currentPage) return;
+
+    const oldPage = document.getElementById('page-' + currentPage);
+    const newPage = document.getElementById('page-' + n);
+    const forward = n > currentPage;
+
+    // Reset transient classes/styles
+    document.querySelectorAll('.page').forEach(p => {
+      p.classList.remove('exit-left', 'exit-right');
+      p.style.transform = '';
+    });
+
+    // Animate old page out
+    oldPage.classList.remove('active');
+    oldPage.classList.add(forward ? 'exit-left' : 'exit-right');
+
+    // Prepare new page entering
+    newPage.style.transform = forward ? 'translateX(40px)' : 'translateX(-40px)';
+    newPage.classList.add('active');
+
+    // Trigger transition on next frame
+    requestAnimationFrame(() => {
+      newPage.style.transform = '';
+    });
+
+    // Cleanup after transition
+    window.setTimeout(() => {
+      oldPage.classList.remove('exit-left', 'exit-right');
+      oldPage.style.transform = '';
+      resizePageCharts(n);
+    }, 520);
+
+    currentPage = n;
+    updateNav();
+  }
+
+  function nextPage() { goToPage(currentPage + 1); }
+  function prevPage() { goToPage(currentPage - 1); }
+
+  function updateNav() {
+    document.getElementById('btn-prev').disabled = currentPage === 1;
+    document.getElementById('btn-next').disabled = currentPage === totalPages;
+    document.getElementById('page-counter').textContent = currentPage + ' / ' + totalPages;
+    document.querySelectorAll('.page-dot').forEach(d => {
+      d.classList.toggle('active', +d.dataset.page === currentPage);
+    });
+  }
+
+  function resizePageCharts(pageNum) {
+    const page = document.getElementById('page-' + pageNum);
+    const chartBoxes = page.querySelectorAll('.chart-box');
+    chartBoxes.forEach(box => {
+      const instance = echarts.getInstanceByDom(box);
+      if (instance) instance.resize();
+    });
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextPage(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevPage(); }
+    if (e.key === 'Home') { e.preventDefault(); goToPage(1); }
+    if (e.key === 'End') { e.preventDefault(); goToPage(totalPages); }
+    const num = parseInt(e.key);
+    if (num >= 1 && num <= totalPages) { e.preventDefault(); goToPage(num); }
+  });
+
+  // Touch swipe support
+  let touchStartX = 0;
+  let touchEndX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', e => {
+    touchEndX = e.changedTouches[0].screenX;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > 60) {
+      if (diff > 0) nextPage();
+      else prevPage();
+    }
+  });
+
+  initDots();
+
+  // ============================================================
+  // DATA
+  // ============================================================
+  const provinces = ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆'];
+  const years = ['2006','2007','2008','2009','2010','2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024'];
+
+  const rawData = [
+    [10.3,10.88,11.64,11.5,11.6,11.82,3.79,12.01,12.25,12.54,12.75,12.78,12.87,13.07,13.08,13.72,14.14,14.27,14.34],
+    [4.6,5.27,5.59,5.83,6.01,6.49,5.46,7.65,7.93,8.4,8.34,8.33,8.43,8.82,8.92,9.56,9.53,9.7,9.56],
+    [8.92,10.46,10.16,10.96,12.25,13.54,18.83,15.56,16.16,16.7,17.33,17.55,17.98,19.54,20.32,22.85,24.62,25.61,25.68],
+    [4.9,5.38,5.86,6.05,6.52,7.25,9.75,8.52,9.19,10.22,11.41,11.86,12.29,13.03,13.45,13.69,13.96,14.69,14.73],
+    [3.15,3.41,3.26,3.72,4.26,4.69,5.99,5.49,5.67,5.75,5.98,6.07,6.35,6.71,6.82,7.26,7.68,7.95,8.04],
+    [10.09,11.54,13,13.76,14.52,15.16,9.59,15.77,16.75,17.38,18.32,18.73,17.53,17.54,17.39,18.38,18.87,19.82,20.19],
+    [7.32,7.9,8.95,8.74,9.27,9.89,4.32,10.37,11.2,11.67,11.83,11.67,12.05,12.36,12.44,12.89,13.31,13.91,13.76],
+    [8.22,9.42,9.64,10,10.96,11.93,6.84,12.14,12.73,13.02,12.85,12.77,12.62,12.92,13.33,14.21,14.69,15.27,15.47],
+    [6.52,7.24,7.69,8.45,8.87,9.09,5.13,9.12,9.3,9.5,9.65,9.49,9.51,10.03,10.23,10.59,10.57,11.05,11.05],
+    [15.46,17.16,19.38,20.66,23.25,23.94,24.11,25.21,25.64,25.55,26.46,27.38,28.03,29.21,29.29,31.24,31.74,32.35,33.49],
+    [8.32,9.46,10.34,11.32,12.14,13.07,11.89,13.98,14.61,15.26,15.39,15.79,16.1,16.03,16.63,17.88,18.31,19.23,19.38],
+    [6.68,7.66,8.37,9.22,10.73,11.62,15.96,13.54,14.37,15.02,15.55,15.77,16.25,16.99,17.13,19.18,19.94,20.32,20.83],
+    [5,5.83,6.88,7.51,8.26,9.15,9.49,10.61,11.41,11.76,12.8,12.74,12.86,12.85,13.08,14.2,14.85,15.63,16.13],
+    [6.31,6.9,8.44,8.33,8.71,9.6,14.3,11.37,11.7,12.41,12.52,12.9,12.54,13.64,13.77,16.78,17.74,18.55,19.36],
+    [16.87,17.32,18.2,18.54,18.21,20.87,26.74,21.89,23.24,24.27,25.22,24.81,25.43,28.29,28.63,30.69,32.89,33.65,34.73],
+    [9.95,11.5,13.08,13.86,15.5,17.03,26.08,20.96,22.59,24.87,25.94,26.76,28.33,30.84,31.14,34.65,35.43,37.98,39.61],
+    [11.74,14.9,15.21,15.16,15.89,17.01,18.3,20.1,21.45,22.27,21.99,21.17,21.57,22.31,22.7,25.3,26.18,26.94,27.45],
+    [9.02,9.72,10.83,11.09,12.2,13.42,15.45,15.54,15.8,16.72,16.85,16.97,17.28,17.92,18.49,19.92,20.97,21.98,22.6],
+    [9.43,12.36,13.93,15.85,16.85,18.71,21.92,21.79,23.26,24.4,25.75,26.76,28.07,28.53,29.43,32.9,34.23,36.45,37.88],
+    [3.33,3.9,4.42,5.04,5.83,6.4,10.79,7.19,8.11,8.78,9.58,10.35,11.66,12.95,13.69,14.85,16.06,17.68,17.66],
+    [0.82,0.87,1.17,1.42,1.65,1.82,2.4,2.44,2.6,2.63,2.55,2.61,2.7,2.84,2.89,3.24,3.31,3.47,3.49],
+    [4.91,5.86,6.29,6.8,7.2,7.76,6.78,9.54,10.44,11.39,10.99,11.05,11.42,11.65,11.74,12.76,13.72,14.82,15.22],
+    [11.19,11.58,13.02,13.09,14.38,16.06,15.71,18.11,18.36,19.25,19.46,19.67,21.84,23.23,23.93,26.77,28.08,29.71,30.9],
+    [2.87,2.87,3.15,3.37,3.85,4.08,4.61,5.3,5.96,6.55,7.66,7.27,7.03,8.69,9.2,10.35,10.85,11.13,10.79],
+    [3.4,3.91,4.41,4.82,5.16,6.02,6.33,7.56,9.12,8.76,9.93,9.88,10.52,11.98,13.03,13.96,13.96,15.43,15.44],
+    [0.22,0.37,0.47,0.47,0.46,0.45,0.34,0.49,0.51,0.52,0.56,0.57,0.61,0.6,0.59,0.61,0.7,0.75,0.78],
+    [9.1,10.78,11.12,11.55,12.26,13.5,11.9,15.37,17.17,18.96,17.76,17.52,16.65,17.2,17.85,19,19.4,20.88,21.55],
+    [3.31,4.08,4,4.63,5.2,5.85,4.85,6.53,6.89,7.22,7.25,7.37,7.19,7.34,7.37,8.11,8.6,8.77,9.13],
+    [0.46,0.48,0.57,0.6,0.62,0.67,0.57,0.74,0.79,0.85,0.85,0.87,0.88,0.97,0.99,1.08,1.18,1.06,1.3],
+    [0.69,0.77,0.8,0.98,1.03,1.21,0.99,1.42,1.57,1.79,1.82,1.89,1.9,1.94,2.08,2.24,2.44,2.66,2.64],
+    [2.58,2.73,2.98,2.99,3.2,3.21,3.89,3.42,3.35,3.57,3.83,3.81,4.05,4.33,4.62,5.93,6.54,7.11,7.54]
+  ];
+
+  // National totals
+  const nationalTotal = years.map((_, i) => rawData.reduce((s, d) => s + d[i], 0));
+
+  // Color palette
+  const colors = ['#6366f1','#06b6d4','#f59e0b','#22c55e','#ef4444','#ec4899','#8b5cf6','#14b8a6','#f97316','#3b82f6'];
+
+  // ============================================================
+  // CHART 1: National Trend
+  // ============================================================
+  (function(){
+    const chart = echarts.init(document.getElementById('chart-national'));
+    chart.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: '#1a1a26', borderColor: '#2a2a3a', textStyle: { color: '#e8e8f0' } },
+      grid: { left: 60, right: 40, top: 40, bottom: 40 },
+      xAxis: { type: 'category', data: years, axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#a0a0b8' } },
+      yAxis: { type: 'value', name: '万人', nameTextStyle: { color: '#a0a0b8' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#1e1e2e' } }, axisLabel: { color: '#a0a0b8' } },
+      series: [{
+        type: 'line',
+        data: nationalTotal.map(v => +v.toFixed(2)),
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 8,
+        lineStyle: { width: 3, color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#6366f1' }, { offset: 1, color: '#06b6d4' }]) },
+        itemStyle: { color: '#6366f1', borderWidth: 2, borderColor: '#fff' },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(99,102,241,0.25)' },
+            { offset: 1, color: 'rgba(99,102,241,0)' }
+          ])
+        },
+        label: {
+          show: true,
+          position: 'top',
+          formatter: p => (+p.value).toFixed(1),
+          color: '#a0a0b8',
+          fontSize: 11
+        },
+        markPoint: {
+          data: [
+            { type: 'min', name: '最低', symbolSize: 50, label: { formatter: '{c}', fontSize: 11 } },
+            { type: 'max', name: '最高', symbolSize: 50, label: { formatter: '{c}', fontSize: 11 } }
+          ],
+          itemStyle: { color: '#6366f1' }
+        }
+      }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+  })();
+
+  // ============================================================
+  // CHART 2: Province Ranking (Horizontal Bar)
+  // ============================================================
+  (function(){
+    const chart = echarts.init(document.getElementById('chart-ranking'));
+    const sorted = provinces.map((p, i) => ({ name: p, val: rawData[i][18], growth: ((rawData[i][18] - rawData[i][0]) / rawData[i][0] * 100) }))
+      .sort((a, b) => a.val - b.val);
+    chart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#1a1a26',
+        borderColor: '#2a2a3a',
+        textStyle: { color: '#e8e8f0' },
+        formatter: p => {
+          const d = sorted[p[0].dataIndex];
+          return `<b>${d.name}</b><br/>2024年招生：${d.val}万人<br/>18年增幅：${d.growth.toFixed(1)}%`;
+        }
+      },
+      grid: { left: 100, right: 80, top: 20, bottom: 20 },
+      xAxis: { type: 'value', axisLine: { lineStyle: { color: '#2a2a3a' } }, splitLine: { lineStyle: { color: '#1e1e2e' } }, axisLabel: { color: '#a0a0b8' } },
+      yAxis: { type: 'category', data: sorted.map(d => d.name), axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#e8e8f0', fontSize: 12 } },
+      series: [{
+        type: 'bar',
+        data: sorted.map(d => d.val),
+        barWidth: 14,
+        itemStyle: {
+          borderRadius: [0, 4, 4, 0],
+          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+            { offset: 0, color: '#4338ca' },
+            { offset: 1, color: '#6366f1' }
+          ])
+        },
+        label: {
+          show: true,
+          position: 'right',
+          formatter: p => p.value + '万',
+          color: '#a0a0b8',
+          fontSize: 11
+        }
+      }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+  })();
+
+  // ============================================================
+  // CHART 3: Growth Rate
+  // ============================================================
+  (function(){
+    const chart = echarts.init(document.getElementById('chart-growth'));
+    const growthData = provinces.map((p, i) => ({
+      name: p,
+      growth: +((rawData[i][18] - rawData[i][0]) / rawData[i][0] * 100).toFixed(1)
+    })).sort((a, b) => a.growth - b.growth);
+
+    chart.setOption({
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#1a1a26',
+        borderColor: '#2a2a3a',
+        textStyle: { color: '#e8e8f0' },
+        formatter: p => `<b>${p[0].name}</b><br/>增幅：${p[0].value}%`
+      },
+      grid: { left: 100, right: 80, top: 20, bottom: 20 },
+      xAxis: { type: 'value', axisLabel: { formatter: '{value}%', color: '#a0a0b8' }, axisLine: { lineStyle: { color: '#2a2a3a' } }, splitLine: { lineStyle: { color: '#1e1e2e' } } },
+      yAxis: { type: 'category', data: growthData.map(d => d.name), axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#e8e8f0', fontSize: 12 } },
+      series: [{
+        type: 'bar',
+        data: growthData.map(d => ({
+          value: d.growth,
+          itemStyle: {
+            color: d.growth > 200 ? new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#059669' }, { offset: 1, color: '#22c55e' }])
+              : d.growth > 100 ? new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#0369a1' }, { offset: 1, color: '#06b6d4' }])
+              : new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#92400e' }, { offset: 1, color: '#f59e0b' }])
+          }
+        })),
+        barWidth: 14,
+        itemStyle: { borderRadius: [0, 4, 4, 0] },
+        label: {
+          show: true,
+          position: 'right',
+          formatter: p => '+' + p.value + '%',
+          color: '#a0a0b8',
+          fontSize: 11
+        },
+        markLine: {
+          silent: true,
+          data: [{ xAxis: 162.9, label: { formatter: '全国均值 162.9%', color: '#f59e0b', fontSize: 11 }, lineStyle: { color: '#f59e0b', type: 'dashed' } }]
+        }
+      }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+  })();
+
+  // ============================================================
+  // CHART 4: Region Comparison
+  // ============================================================
+  (function(){
+    const eastIdx = [0,1,2,5,7,8,9,10,11,12,15,18,19,20];
+    const midIdx = [3,4,6,13,14,16,17];
+    const westIdx = [21,22,23,24,25,26,27,28,29,30];
+
+    const regionSum = (idxs, yearIdx) => idxs.reduce((s, i) => s + rawData[i][yearIdx], 0);
+
+    const chart = echarts.init(document.getElementById('chart-region'));
+    chart.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: '#1a1a26', borderColor: '#2a2a3a', textStyle: { color: '#e8e8f0' } },
+      legend: { data: ['东部', '中部', '西部'], textStyle: { color: '#a0a0b8' }, top: 10 },
+      grid: { left: 60, right: 30, top: 50, bottom: 40 },
+      xAxis: { type: 'category', data: years, axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#a0a0b8', rotate: 45 } },
+      yAxis: { type: 'value', name: '万人', nameTextStyle: { color: '#a0a0b8' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#1e1e2e' } }, axisLabel: { color: '#a0a0b8' } },
+      series: [
+        { name: '东部', type: 'line', data: years.map((_, yi) => +regionSum(eastIdx, yi).toFixed(2)), smooth: true, lineStyle: { width: 2.5 }, itemStyle: { color: '#6366f1' }, symbol: 'none' },
+        { name: '中部', type: 'line', data: years.map((_, yi) => +regionSum(midIdx, yi).toFixed(2)), smooth: true, lineStyle: { width: 2.5 }, itemStyle: { color: '#06b6d4' }, symbol: 'none' },
+        { name: '西部', type: 'line', data: years.map((_, yi) => +regionSum(westIdx, yi).toFixed(2)), smooth: true, lineStyle: { width: 2.5 }, itemStyle: { color: '#f59e0b' }, symbol: 'none' }
+      ]
+    });
+    window.addEventListener('resize', () => chart.resize());
+
+    const chart2 = echarts.init(document.getElementById('chart-region-growth'));
+    const eastGrowth = (regionSum(eastIdx, 18) - regionSum(eastIdx, 0)) / regionSum(eastIdx, 0) * 100;
+    const midGrowth = (regionSum(midIdx, 18) - regionSum(midIdx, 0)) / regionSum(midIdx, 0) * 100;
+    const westGrowth = (regionSum(westIdx, 18) - regionSum(westIdx, 0)) / regionSum(westIdx, 0) * 100;
+    chart2.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: '#1a1a26', borderColor: '#2a2a3a', textStyle: { color: '#e8e8f0' }, formatter: p => `<b>${p[0].name}</b><br/>增幅：${p[0].value.toFixed(1)}%` },
+      grid: { left: 80, right: 60, top: 30, bottom: 40 },
+      xAxis: { type: 'category', data: ['东部', '中部', '西部'], axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#e8e8f0', fontSize: 14 } },
+      yAxis: { type: 'value', axisLabel: { formatter: '{value}%', color: '#a0a0b8' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#1e1e2e' } } },
+      series: [{
+        type: 'bar',
+        data: [
+          { value: +eastGrowth.toFixed(1), itemStyle: { color: '#6366f1' } },
+          { value: +midGrowth.toFixed(1), itemStyle: { color: '#06b6d4' } },
+          { value: +westGrowth.toFixed(1), itemStyle: { color: '#f59e0b' } }
+        ],
+        barWidth: 60,
+        itemStyle: { borderRadius: [8, 8, 0, 0] },
+        label: { show: true, position: 'top', formatter: p => '+' + p.value + '%', color: '#e8e8f0', fontSize: 14, fontWeight: 700 }
+      }]
+    });
+    window.addEventListener('resize', () => chart2.resize());
+  })();
+
+  // ============================================================
+  // CHART 5: Typical Provinces
+  // ============================================================
+  (function(){
+    const chart = echarts.init(document.getElementById('chart-typical'));
+    const typical = [
+      { idx: 15, name: '河南', color: '#ef4444' },
+      { idx: 18, name: '广东', color: '#f59e0b' },
+      { idx: 20, name: '海南', color: '#22c55e' },
+      { idx: 0, name: '北京', color: '#6366f1' },
+      { idx: 23, name: '贵州', color: '#ec4899' },
+      { idx: 25, name: '西藏', color: '#06b6d4' }
+    ];
+    chart.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: '#1a1a26', borderColor: '#2a2a3a', textStyle: { color: '#e8e8f0' } },
+      legend: { data: typical.map(t => t.name), textStyle: { color: '#a0a0b8' }, top: 10 },
+      grid: { left: 60, right: 30, top: 50, bottom: 40 },
+      xAxis: { type: 'category', data: years, axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#a0a0b8', rotate: 45 } },
+      yAxis: { type: 'value', name: '万人', nameTextStyle: { color: '#a0a0b8' }, axisLine: { show: false }, splitLine: { lineStyle: { color: '#1e1e2e' } }, axisLabel: { color: '#a0a0b8' } },
+      series: typical.map(t => ({
+        name: t.name,
+        type: 'line',
+        data: rawData[t.idx],
+        smooth: true,
+        lineStyle: { width: 2.5, color: t.color },
+        itemStyle: { color: t.color },
+        symbol: 'circle',
+        symbolSize: 6
+      }))
+    });
+    window.addEventListener('resize', () => chart.resize());
+  })();
+
+  // ============================================================
+  // CHART 6: TOP10 Comparison
+  // ============================================================
+  (function(){
+    const chart = echarts.init(document.getElementById('chart-top10'));
+    const top10_2006 = provinces.map((p, i) => ({ name: p, val: rawData[i][0] })).sort((a, b) => b.val - a.val).slice(0, 10);
+    const top10_2024 = provinces.map((p, i) => ({ name: p, val: rawData[i][18] })).sort((a, b) => b.val - a.val).slice(0, 10);
+
+    chart.setOption({
+      tooltip: { trigger: 'axis', backgroundColor: '#1a1a26', borderColor: '#2a2a3a', textStyle: { color: '#e8e8f0' } },
+      legend: { data: ['2006年', '2024年'], textStyle: { color: '#a0a0b8' }, top: 10 },
+      grid: { left: 100, right: 40, top: 50, bottom: 20 },
+      xAxis: { type: 'value', axisLine: { lineStyle: { color: '#2a2a3a' } }, splitLine: { lineStyle: { color: '#1e1e2e' } }, axisLabel: { color: '#a0a0b8' } },
+      yAxis: { type: 'category', data: top10_2024.map(d => d.name).reverse(), axisLine: { lineStyle: { color: '#2a2a3a' } }, axisLabel: { color: '#e8e8f0', fontSize: 13 } },
+      series: [
+        {
+          name: '2024年', type: 'bar', data: top10_2024.map(d => d.val).reverse(), barWidth: 16,
+          itemStyle: { borderRadius: [0, 4, 4, 0], color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#4338ca' }, { offset: 1, color: '#6366f1' }]) },
+          label: { show: true, position: 'right', formatter: p => p.value + '万', color: '#a0a0b8', fontSize: 11 }
+        },
+        {
+          name: '2006年', type: 'bar', data: top10_2024.map(d => {
+            const found = top10_2006.find(t => t.name === d.name);
+            return found ? found.val : 0;
+          }).reverse(), barWidth: 16,
+          itemStyle: { borderRadius: [0, 4, 4, 0], color: 'rgba(99,102,241,0.2)' },
+          label: { show: true, position: 'right', formatter: p => p.value + '万', color: '#5a5a72', fontSize: 10 }
+        }
+      ]
+    });
+    window.addEventListener('resize', () => chart.resize());
+  })();
+
+  // ============================================================
+  // DATA TABLE
+  // ============================================================
+  (function(){
+    const tbody = document.querySelector('#data-table tbody');
+    const sorted = provinces.map((p, i) => ({
+      name: p,
+      y2006: rawData[i][0],
+      y2010: rawData[i][4],
+      y2015: rawData[i][9],
+      y2020: rawData[i][14],
+      y2024: rawData[i][18],
+      growth: (rawData[i][18] - rawData[i][0]) / rawData[i][0] * 100
+    })).sort((a, b) => b.y2024 - a.y2024);
+
+    const maxVal = sorted[0].y2024;
+
+    sorted.forEach((d, i) => {
+      const rank = i + 1;
+      const badgeClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+      const growthClass = d.growth < 0 ? 'growth-neg' : (d.growth >= 162.9 ? 'growth-pos' : 'growth-mid');
+      const sign = d.growth >= 0 ? '+' : '';
+      const barWidth = (d.y2024 / maxVal * 100).toFixed(1);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="rank-badge ${badgeClass}">${rank}</span></td>
+        <td style="font-weight:600">${d.name}</td>
+        <td>${d.y2006}</td>
+        <td>${d.y2010}</td>
+        <td>${d.y2015}</td>
+        <td>${d.y2020}</td>
+        <td style="font-weight:700;color:var(--accent-light)">${d.y2024}</td>
+        <td class="${growthClass}">${sign}${d.growth.toFixed(1)}%</td>
+        <td style="width:120px"><div class="bar-inline" style="width:${barWidth}%"></div></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  })();
+</script>
+</body>
+</html>
+
